@@ -20,12 +20,23 @@ jobs:
         with:
           fetch-depth: 0
           submodules: false
-          lfs: true
+          lfs: false
 
       - name: Install Git LFS
         run: |
           git lfs install
-          git lfs pull
+
+      - name: Fetch original FFmpeg library
+        run: |
+          git remote add upstream https://gitlab.futo.org/videostreaming/grayjay.git
+          git lfs fetch upstream master --include="app/aar/ffmpeg-kit.aar"
+          git lfs checkout app/aar/ffmpeg-kit.aar
+
+      - name: Verify FFmpeg library
+        run: |
+          ls -lh app/aar/ffmpeg-kit.aar
+          sha256sum app/aar/ffmpeg-kit.aar
+          unzip -t app/aar/ffmpeg-kit.aar
 
       - name: Configure submodule URLs
         run: |
@@ -39,12 +50,6 @@ jobs:
       - name: Download submodule LFS files
         run: |
           git submodule foreach --recursive 'git lfs install --local && git lfs pull'
-
-      - name: Verify FFmpeg library
-        run: |
-          ls -lh app/aar/ffmpeg-kit.aar
-          file app/aar/ffmpeg-kit.aar
-          unzip -t app/aar/ffmpeg-kit.aar
 
       - name: Setup Java
         uses: actions/setup-java@v4
