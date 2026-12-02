@@ -20,6 +20,12 @@ jobs:
         with:
           fetch-depth: 0
           submodules: false
+          lfs: true
+
+      - name: Install Git LFS
+        run: |
+          git lfs install
+          git lfs pull
 
       - name: Configure submodule URLs
         run: |
@@ -30,6 +36,16 @@ jobs:
           git submodule sync --recursive
           git submodule update --init --recursive
 
+      - name: Download submodule LFS files
+        run: |
+          git submodule foreach --recursive 'git lfs install --local && git lfs pull'
+
+      - name: Verify FFmpeg library
+        run: |
+          ls -lh app/aar/ffmpeg-kit.aar
+          file app/aar/ffmpeg-kit.aar
+          unzip -t app/aar/ffmpeg-kit.aar
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -39,10 +55,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build APK
+      - name: Build Grayjay APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleStableDebug
+          ./gradlew --no-daemon assembleStableDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -50,3 +66,4 @@ jobs:
           name: Grayjay-APK
           path: app/build/outputs/apk/stable/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
